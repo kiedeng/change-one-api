@@ -40,6 +40,7 @@ const OperationSetting = () => {
     DisplayTokenStatEnabled: "",
     ApproximateTokenEnabled: "",
     RetryTimes: 0,
+    MerchantConcurrency: "",
   });
   const [originInputs, setOriginInputs] = useState({});
   let [loading, setLoading] = useState(false);
@@ -172,6 +173,19 @@ const OperationSetting = () => {
         if (originInputs["RetryTimes"] !== inputs.RetryTimes) {
           await updateOption("RetryTimes", inputs.RetryTimes);
         }
+        if (originInputs["MerchantConcurrency"] !== inputs.MerchantConcurrency) {
+          if (
+            inputs.MerchantConcurrency &&
+            !verifyJSON(inputs.MerchantConcurrency)
+          ) {
+            showError("机构并发配置不是合法的 JSON 字符串");
+            return;
+          }
+          await updateOption(
+            "MerchantConcurrency",
+            inputs.MerchantConcurrency || "{}"
+          );
+        }
         break;
     }
 
@@ -247,6 +261,16 @@ const OperationSetting = () => {
               />
             </FormControl>
           </Stack>
+          <TextField
+            fullWidth
+            multiline
+            minRows={3}
+            label='机构并发配置（JSON），例如 {"aaa":20,"bbb":13}'
+            name="MerchantConcurrency"
+            value={inputs.MerchantConcurrency || ""}
+            onChange={handleInputChange}
+            disabled={loading}
+          />
           <Stack
             direction={{ sm: "column", md: "row" }}
             spacing={{ xs: 3, sm: 2, md: 4 }}

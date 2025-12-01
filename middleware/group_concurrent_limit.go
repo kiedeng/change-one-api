@@ -2,11 +2,13 @@ package middleware
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/songquanpeng/one-api/common/config"
 	"github.com/songquanpeng/one-api/common/ctxkey"
 )
 
@@ -31,11 +33,27 @@ func getMerchantSemaphore(merchantCode string, limit int) chan struct{} {
 }
 
 // getMerchantLimit 返回指定 merchant_code 的并发上限。
-// TODO: 可以改为从配置或数据库读取，按不同 merchant_code 做差异化配置。
+// 优先从系统配置 OptionMap["MerchantConcurrency"] 中读取（JSON 格式），未配置则使用默认值。
 func getMerchantLimit(merchantCode string) int {
-	// 默认每个机构并发上限为 10，可按需调整或改为可配置。
 	const defaultLimit = 10
-	_ = merchantCode // 预留按 merchant_code 细分的能力
+	if merchantCode == "" {
+		return defaultLimit
+	}
+
+	raw, ok := config.OptionMap["MerchantConcurrency"]
+	if !ok || raw == "" {
+		return defaultLimit
+	}
+
+	limits := make(map[string]int)
+	if err := json.Unmarshal([]byte(raw), &limits); err != nil {
+		// 配置格式异常时回退到默认值，避免影响请求
+		return defaultLimit
+	}
+
+	if v, ok := limits[merchantCode]; ok && v > 0 {
+		return v
+	}
 	return defaultLimit
 }
 
